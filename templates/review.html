@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sentiment Analysis - Review</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        .header h1 {
+            color: #333;
+            font-size: 24px;
+        }
+
+        .logout-btn {
+            background: #E74C3C;
+            color: white;
+            padding: 10px 20px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            text-decoration: none;
+            font-weight: 600;
+            transition: background 0.3s;
+        }
+
+        .logout-btn:hover {
+            background: #C0392B;
+        }
+
+        .card {
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+            padding: 30px;
+            margin-bottom: 20px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 10px;
+            color: #333;
+            font-weight: 600;
+            font-size: 16px;
+        }
+
+        textarea {
+            width: 100%;
+            padding: 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 5px;
+            font-size: 14px;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            resize: vertical;
+            min-height: 120px;
+            transition: border-color 0.3s;
+        }
+
+        textarea:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 10px;
+        }
+
+        button[type="submit"],
+        .clear-btn {
+            flex: 1;
+            padding: 12px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 5px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .clear-btn {
+            background: #95A5A6;
+        }
+
+        button:hover,
+        .clear-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        button:active,
+        .clear-btn:active {
+            transform: translateY(0);
+        }
+
+        .result {
+            display: none;
+            margin-top: 30px;
+            padding: 25px;
+            border-radius: 10px;
+            text-align: center;
+        }
+
+        .result.show {
+            display: block;
+        }
+
+        .result h2 {
+            font-size: 28px;
+            margin-bottom: 10px;
+        }
+
+        .confidence {
+            font-size: 16px;
+            opacity: 0.9;
+            margin-top: 10px;
+        }
+
+        .sentiment-badge {
+            display: inline-block;
+            padding: 20px 40px;
+            border-radius: 10px;
+            background: white;
+            margin-top: 15px;
+            font-weight: 600;
+            font-size: 18px;
+            color: white;
+        }
+
+        .review-text-display {
+            background: #f5f5f5;
+            padding: 15px;
+            border-radius: 5px;
+            margin-top: 20px;
+            border-left: 4px solid #667eea;
+            color: #333;
+            font-size: 14px;
+        }
+
+        .error {
+            background: #fadbd8;
+            color: #c0392b;
+            padding: 15px;
+            border-radius: 5px;
+            margin-bottom: 20px;
+            display: none;
+        }
+
+        .error.show {
+            display: block;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 20px;
+        }
+
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .info {
+            background: #e8f4f8;
+            border-left: 4px solid #3498db;
+            padding: 15px;
+            border-radius: 5px;
+            color: #2c3e50;
+            margin-bottom: 20px;
+            font-size: 14px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🔍 Sentiment Analysis</h1>
+            <a href="/logout" class="logout-btn">Logout</a>
+        </div>
+
+        <div class="card">
+            <div class="info">
+                ✨ Enter a text review and our AI model will analyze its sentiment (Positive, Negative, or Neutral)
+            </div>
+
+            {% if error %}
+            <div class="error show">{{ error }}</div>
+            {% endif %}
+
+            <form id="reviewForm">
+                <div class="form-group">
+                    <label for="review_text">Enter Your Review:</label>
+                    <textarea id="review_text" name="review_text" placeholder="Type a review, comment, or any text to analyze..."></textarea>
+                </div>
+
+                <div class="button-group">
+                    <button type="submit">Analyze Sentiment</button>
+                    <button type="button" class="clear-btn" onclick="clearForm()">Clear</button>
+                </div>
+            </form>
+
+            <div class="loading" id="loading">
+                <div class="spinner"></div>
+                <p>Analyzing sentiment...</p>
+            </div>
+
+            <div class="result{% if sentiment %} show{% endif %}" id="result"{% if sentiment %} style="background-color: {{ color }};"{% endif %}>
+                {% if sentiment %}
+                <h2>{{ sentiment }}</h2>
+                <div style="color: white;">
+                    <p class="confidence">Confidence: {{ confidence }}%</p>
+                    <div class="review-text-display" style="border-left-color: white; background: rgba(0,0,0,0.1); color: white;">
+                        <strong>Analyzed Text:</strong><br>
+                        {{ review_text }}
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function clearForm() {
+            document.getElementById('reviewForm').reset();
+            const result = document.getElementById('result');
+            if (result) {
+                result.classList.remove('show');
+            }
+        }
+
+        document.getElementById('reviewForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const text = document.getElementById('review_text').value.trim();
+            const loading = document.getElementById('loading');
+            const result = document.getElementById('result');
+
+            if (!text) {
+                alert('Please enter some text to analyze');
+                return;
+            }
+
+            loading.style.display = 'block';
+            if (result) {
+                result.classList.remove('show');
+            }
+
+            try {
+                const response = await fetch('/api/predict', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ text })
+                });
+
+                const data = await response.json();
+                loading.style.display = 'none';
+
+                if (response.ok) {
+                    if (result) {
+                        result.style.backgroundColor = data.color;
+                        result.innerHTML = `
+                            <h2>${data.sentiment}</h2>
+                            <div style="color: white;">
+                                <p class="confidence">Confidence: ${data.confidence}%</p>
+                                <div class="review-text-display" style="border-left-color: white; background: rgba(0,0,0,0.1); color: white;">
+                                    <strong>Analyzed Text:</strong><br>
+                                    ${text}
+                                </div>
+                            </div>
+                        `;
+                        result.classList.add('show');
+                    }
+                } else {
+                    alert('Error: ' + data.error);
+                }
+            } catch (error) {
+                loading.style.display = 'none';
+                alert('Error: ' + error.message);
+            }
+        });
+    </script>
+</body>
+</html>
